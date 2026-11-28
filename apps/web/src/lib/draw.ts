@@ -44,8 +44,9 @@ export function rouletteSpin(count: number, current: number): { winner: number; 
   const winner = randomInt(count);
   const seg = 360 / count;
   const inside = seg * (0.15 + 0.7 * randomFloat());
-  // Segment i spans [i*seg, (i+1)*seg) clockwise from the top; rotating the wheel by -x brings angle x to the pointer
-  const target = 360 - (winner * seg + inside);
+  // Segment i spans [i*seg, (i+1)*seg) clockwise from the top. The wheel is drawn with rotate(-angle), so the spot
+  // at x moves to x - angle: an angle of x (mod 360) brings it under the pointer at 0.
+  const target = winner * seg + inside;
   const base = current - (current % 360);
   const turns = 5 + randomInt(3);
   return { winner, angle: base + turns * 360 + target };
