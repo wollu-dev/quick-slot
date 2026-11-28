@@ -9,6 +9,8 @@
 Everyday and developer utilities that run on your device.<br />
 No install, no sign-up, and your files stay on your computer unless a tool clearly says otherwise.
 
+**[Open QuickSlot → quickslot.wollu.dev](https://quickslot.wollu.dev)** · or [run your own copy with Docker](#self-hosting-with-docker)
+
 [![CI](https://github.com/wollu-dev/quick-slot/actions/workflows/ci.yml/badge.svg)](https://github.com/wollu-dev/quick-slot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)
@@ -48,7 +50,7 @@ Renaming a batch of files, stripping GPS data from a photo, pretty-printing JSON
 | **Images → PDF** | One image per page on A4, Letter, A5 or image-sized pages, with orientation and margins; JPEG and PNG embedded without re-compression |
 | **Video → GIF** | Trim a clip and turn it into an animated GIF with your choice of width, frame rate, speed and quality |
 | **Screen Recorder** | Record a screen, window or tab with screen or tab audio and the microphone, pause and resume, and save as MP4 or WebM |
-| **Video Downloader** (server) | Saves a video from its page address as MP4 or MP3/M4A with yt-dlp on our API; the file is deleted as soon as it is sent. Only for videos you have the rights to |
+| **Video Downloader** (server) | Saves a video from its page address as MP4 or MP3/M4A with yt-dlp on the server; the file is deleted as soon as it is sent. Only for videos you have the rights to |
 | **Metadata Remover & Editor** | Strip GPS, camera info and more from JPEG / PNG / WebP without losing quality, or edit the date taken (set or shift many photos at once), location, author, copyright and title of JPEGs |
 | **Hash & Checksum** | MD5, SHA-1, SHA-256, SHA-512 and CRC32 of files or text, verify a published hash, and check whether files are identical |
 | **ZIP & Unzip** | Zip files and folders with UTF-8 names, browse a ZIP and extract single files or everything into a folder, and fix garbled Korean or Japanese names |
@@ -69,7 +71,7 @@ Renaming a batch of files, stripping GPS data from a photo, pretty-printing JSON
 | **Normal Map Green Flip** | Convert normal maps between DirectX and OpenGL exactly (8 and 16-bit PNG, TGA, alpha kept), with a lit preview and _DX / _GL renaming |
 | **Date Calculator** | Days between dates (D-day, weekdays), age with the Chinese zodiac sign, and adding days, weeks, months or weekdays to a date |
 | **Unit Converter** | Length, weight, area (incl. pyeong), volume, temperature, speed and data size, all units at once |
-| **Server Time Check** (server) | A site's server clock to the hundredth of a second (from its Date header, synced through our API), with a countdown and beeps for ticketing and sign-ups |
+| **Server Time Check** (server) | A site's server clock to the hundredth of a second (from its Date header, read by the server), with a countdown and beeps for ticketing and sign-ups |
 | **Draw Games** | Roulette, ladder (amidakuji) and pinball for fair random picks, using the browser's cryptographic random generator |
 | **Bill Splitter** | Split a bill evenly or with extras per person, round to 10 / 100 / 1000, and copy a summary to share |
 
@@ -93,7 +95,7 @@ Renaming a batch of files, stripping GPS data from a photo, pretty-printing JSON
 
 ## Getting started
 
-**Requirements:** Node.js 22.23 or later and npm.
+**Requirements:** Node.js 24 or later and npm. You only need this to work on the code: to use QuickSlot, open the [website](https://quickslot.wollu.dev) or [run the Docker image](#self-hosting-with-docker).
 
 ```bash
 git clone https://github.com/wollu-dev/quick-slot.git
@@ -124,8 +126,7 @@ The site URL is never hard-coded. Set it, and which tools to show, where you bui
 | `SHOW_TOOLS` | The only tools or categories to show, in the same form, e.g. `pdf,image,qr-code` | Every tool is shown |
 
 - **Locally:** copy `apps/web/.env.example` to `apps/web/.env` (git-ignored).
-- **GitHub Actions:** add a repository **variable** named `SITE_URL`.
-- **Docker:** set them on the container (see Deployment). It rebuilds the site when they change.
+- **Docker:** set them on the container (see [Self-hosting with Docker](#self-hosting-with-docker)). It rebuilds the site when they change.
 
 Hidden tools get no page and don't appear in the list, search or Quick Slots, and the API turns off the routes of hidden server tools.
 
@@ -133,7 +134,7 @@ The API (`apps/api`, see `apps/api/.env.example`) reads:
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `PORT` | Port the API listens on | `8787` |
+| `PORT` | Port the server listens on | `8787`; `8080` in the image |
 | `TRUST_PROXY` | Read the client address from `X-Forwarded-For` (set `true` only behind your own reverse proxy) | `false` |
 | `RATE_LIMIT_PER_MINUTE` | Requests allowed per client address per minute | `60` |
 | `LOG_REQUESTS` | One log line per request: method, path without query, status, time | `true` |
@@ -195,36 +196,110 @@ quick-slot/
 
 Every language is a separate static page with `hreflang` links. QuickSlot never redirects based on the browser language, because that would send search-engine crawlers (which mostly browse in English) away from the Korean and Japanese pages. Instead it shows a suggestion banner, and only redirects once the user has chosen a language.
 
-## Deployment
+## Self-hosting with Docker
 
-QuickSlot is self-hosted with Docker. The root `Dockerfile` builds **one image**: the Node server answers `/api` and serves the website on port 8080. CI builds it on every pull request and checks that it works.
+QuickSlot ships as **one Docker image**, `ghcr.io/wollu-dev/quick-slot`, for `linux/amd64` and `linux/arm64`. A single Node server inside answers `/api` and serves the website on port 8080. It stores nothing, so there is no database or data folder to back up.
 
-### Running a release
-
-Each GitHub release publishes the image to the GitHub Container Registry as `ghcr.io/wollu-dev/quick-slot`, tagged with its version (`1.2.0` and `1.2`) and `latest`. Merges to `main` publish nothing, so a server only changes when you pick a new version.
-
-The quickest way is one command:
+### Quick start
 
 ```bash
-docker run -d --name quickslot -p 8080:8080 --restart unless-stopped \
-  -e SITE_URL=https://example.com -e HIDE_TOOLS=video-downloader \
-  ghcr.io/wollu-dev/quick-slot:1.2.0
+docker run -d --name quickslot -p 8080:8080 --restart unless-stopped ghcr.io/wollu-dev/quick-slot:latest
 ```
 
-Or put `docker-compose.yml` on the server with a `.env` file next to it:
+Open <http://localhost:8080>. That's all you need to try it on your own machine.
+
+### Choosing a version
+
+Every GitHub release publishes the image with several tags. Merges to `main` publish nothing, so a server only changes when you pull a new version.
+
+| Tag | You get |
+|---|---|
+| `1.2.0` | Exactly that release. Nothing changes until you pick another tag |
+| `1.2` | The latest `1.2.x`: bug fixes, but not the next feature release |
+| `latest` | The newest release |
+
+To hear about new versions, use **Watch → Custom → Releases** on the GitHub repository.
+
+### Settings
+
+Pass settings as environment variables (`-e NAME=value`). The ones you are most likely to need:
+
+| Variable | Example | What it does |
+|---|---|---|
+| `SITE_URL` | `https://tools.example.com` | The public address, for `canonical` and language links. Leave it out for local use |
+| `HIDE_TOOLS` | `video-downloader,server-time` | Tools or whole categories to leave out |
+| `SHOW_TOOLS` | `pdf,image,qr-code` | Or the only ones to keep |
+| `TRUST_PROXY` | `true` | Read the visitor's address from `X-Forwarded-For`. Only behind your own reverse proxy |
+
+All variables are in [Configuration](#configuration). When `SITE_URL`, `HIDE_TOOLS` or `SHOW_TOOLS` differ from the defaults, the container builds the site when it starts (about half a minute, the log says `site built`) and only builds again when they change.
+
+### Docker Compose
+
+Download [`docker-compose.yml`](docker-compose.yml) and put a `.env` file next to it:
 
 ```bash
-QUICKSLOT_VERSION=1.2.0          # default: latest
+QUICKSLOT_VERSION=latest         # or a version tag (see "Choosing a version")
 QUICKSLOT_PORT=8080
-SITE_URL=https://example.com
-HIDE_TOOLS=video-downloader      # or SHOW_TOOLS=pdf,image
+SITE_URL=https://tools.example.com
+HIDE_TOOLS=video-downloader
 ```
 
 ```bash
-docker compose pull && docker compose up -d
+docker compose up -d
 ```
 
-With `SITE_URL`, `HIDE_TOOLS` or `SHOW_TOOLS` set, the container builds the site when it starts (about half a minute) and serves it after that; it builds again only when they change. Behind your own reverse proxy (for HTTPS), set `TRUST_PROXY=true` so rate limits see the real client address. To build the image from a checkout instead, run `docker compose build`.
+### HTTPS and a reverse proxy
+
+To open QuickSlot from other devices, put it behind HTTPS. Browsers only allow screen recording, the camera (QR scanning) and the clipboard on HTTPS pages or on `localhost`. Run any reverse proxy you like in front of port 8080 and set `TRUST_PROXY=true` on the container.
+
+QuickSlot rate-limits by the **first** address in `X-Forwarded-For`, so the proxy must **replace** that header with the visitor's address, not append to what the visitor sent.
+
+Caddy (gets certificates by itself, and replaces the header by default):
+
+```
+tools.example.com {
+    reverse_proxy localhost:8080
+}
+```
+
+nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;   # replace, don't use $proxy_add_x_forwarded_for
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;                             # stream video downloads instead of buffering them
+    proxy_read_timeout 300s;
+}
+```
+
+If a CDN such as Cloudflare sits in front of the proxy, pass the address the CDN reports instead (Cloudflare: `CF-Connecting-IP`), for example `header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}` in Caddy, and only accept connections from the CDN.
+
+When the proxy runs in Docker too, attach both containers to one network and leave out `-p`. The proxy then reaches `quickslot:8080` by container name, and the port isn't open on the host.
+
+### Updating
+
+```bash
+docker compose pull && docker compose up -d      # with Compose
+docker image prune -f                            # remove the old image
+```
+
+With a fixed version tag, change `QUICKSLOT_VERSION` first. With plain `docker run`, pull the new image, remove the container and start it again with the same options. To update on a schedule, run the Compose commands from cron or your system's task scheduler with a `1.2` style tag, so only bug fixes arrive on their own. The site is unreachable for the few seconds the container restarts, plus the rebuild if you set `SITE_URL` or tool filters.
+
+### Requirements
+
+- Docker on Linux (`amd64` or `arm64`), or Docker Desktop. 32-bit ARM isn't supported.
+- About 300 MB to download. The site build at start needs some memory, so very small machines (around 1 GB of RAM) may struggle when you set `SITE_URL` or tool filters.
+- The video downloader keeps each file in `/work` (a volume in `docker-compose.yml`) only until it is sent.
+
+### Building the image yourself
+
+```bash
+git clone https://github.com/wollu-dev/quick-slot.git && cd quick-slot
+docker compose build      # or: docker build -t quickslot .
+```
 
 ### Publishing a release (maintainers)
 

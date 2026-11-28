@@ -9,6 +9,8 @@
 あなたの端末の中で動く、日常・開発ツール集。<br />
 インストールも登録も不要で、特に表示のあるツールを除き、ファイルがパソコンの外に出ることはありません。
 
+**[QuickSlot をすぐ使う → quickslot.wollu.dev](https://quickslot.wollu.dev)** · または [Docker でセルフホスト](#docker-でセルフホスト)
+
 [![CI](https://github.com/wollu-dev/quick-slot/actions/workflows/ci.yml/badge.svg)](https://github.com/wollu-dev/quick-slot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)
@@ -93,7 +95,7 @@
 
 ## はじめかた
 
-**必要なもの:** Node.js 22.23 以上と npm。
+**必要なもの:** Node.js 24 以上と npm。コードを触るときだけ必要です。QuickSlot を使うだけなら[ウェブサイト](https://quickslot.wollu.dev)を開くか、[Docker イメージを実行](#docker-でセルフホスト)してください。
 
 ```bash
 git clone https://github.com/wollu-dev/quick-slot.git
@@ -124,8 +126,7 @@ npm run dev
 | `SHOW_TOOLS` | これだけを表示するツールやカテゴリ、同じ形式（例: `pdf,image,qr-code`） | すべてのツールを表示 |
 
 - **ローカル:** `apps/web/.env.example` を `apps/web/.env` にコピー（git には含まれません）
-- **GitHub Actions:** リポジトリの **Variables** に `SITE_URL` を追加
-- **Docker:** コンテナの環境変数で指定（デプロイを参照）。値が変わるとサイトをビルドし直します。
+- **Docker:** コンテナの環境変数で指定（[Docker でセルフホスト](#docker-でセルフホスト)を参照）。値が変わるとサイトをビルドし直します。
 
 非表示のツールはページが作られず、一覧・検索・クイックスロットにも出ません。API も非表示のサーバーツールのルートを止めます。
 
@@ -133,7 +134,7 @@ API（`apps/api`、`apps/api/.env.example` を参照）の設定:
 
 | 変数 | 用途 | 既定値 |
 |---|---|---|
-| `PORT` | API が待ち受けるポート | `8787` |
+| `PORT` | サーバーが待ち受けるポート | `8787`。イメージでは `8080` |
 | `TRUST_PROXY` | クライアントのアドレスを `X-Forwarded-For` から読む（自分で置いたリバースプロキシの背後でだけ `true`） | `false` |
 | `RATE_LIMIT_PER_MINUTE` | クライアントのアドレスごとの1分あたりの許可リクエスト数 | `60` |
 | `LOG_REQUESTS` | リクエストごとに1行記録: メソッド、クエリを除いたパス、ステータス、時間 | `true` |
@@ -195,36 +196,110 @@ quick-slot/
 
 言語ごとに別々の静的ページを生成し、`hreflang` リンクでつなぎます。ブラウザの言語による自動リダイレクトはしません。そうすると、主に英語でアクセスする検索エンジンのクローラーが韓国語・日本語のページを見られなくなるためです。代わりに提案バナーを表示し、ユーザーが言語を選んだ後にだけ移動します。
 
-## デプロイ
+## Docker でセルフホスト
 
-QuickSlot は Docker でセルフホストします。ルートの `Dockerfile` が **1つのイメージ** を作ります。Node サーバーが `/api` に応答し、ウェブサイトもポート 8080 で配信します。CI はプルリクエストごとにイメージをビルドし、動くか確認します。
+QuickSlot は **1つの Docker イメージ**（`ghcr.io/wollu-dev/quick-slot`）で配布され、`linux/amd64` と `linux/arm64` に対応しています。中の Node サーバー1つが `/api` に応答し、ウェブサイトもポート 8080 で配信します。何も保存しないので、バックアップするデータベースやデータフォルダーはありません。
 
-### リリースを動かす
-
-GitHub リリースを公開するたびに、イメージが GitHub Container Registry に `ghcr.io/wollu-dev/quick-slot` として公開されます。タグはバージョン（`1.2.0`、`1.2`）と `latest` です。`main` へのマージでは何も公開されないので、サーバーは新しいバージョンを選んだときだけ変わります。
-
-いちばん簡単なのはコマンド1つです:
+### すぐに動かす
 
 ```bash
-docker run -d --name quickslot -p 8080:8080 --restart unless-stopped \
-  -e SITE_URL=https://example.com -e HIDE_TOOLS=video-downloader \
-  ghcr.io/wollu-dev/quick-slot:1.2.0
+docker run -d --name quickslot -p 8080:8080 --restart unless-stopped ghcr.io/wollu-dev/quick-slot:latest
 ```
 
-または、サーバーに `docker-compose.yml` を置き、隣に `.env` ファイルを作ります:
+<http://localhost:8080> を開けば完了です。自分のパソコンで試すにはこれで十分です。
+
+### バージョンを選ぶ
+
+GitHub リリースごとに、イメージがいくつかのタグで公開されます。`main` へのマージでは何も公開されないので、サーバーは新しいバージョンを取得したときだけ変わります。
+
+| タグ | 受け取るもの |
+|---|---|
+| `1.2.0` | そのリリースそのもの。別のタグを選ぶまで変わらない |
+| `1.2` | 最新の `1.2.x`。バグ修正は受け取り、次の機能リリースには進まない |
+| `latest` | 最新のリリース |
+
+新しいバージョンを知るには、GitHub リポジトリで **Watch → Custom → Releases** をオンにしてください。
+
+### 設定
+
+設定は環境変数（`-e 名前=値`）で渡します。よく使うもの:
+
+| 変数 | 例 | 役割 |
+|---|---|---|
+| `SITE_URL` | `https://tools.example.com` | 公開アドレス。`canonical` と言語リンクに使用。自分のパソコンだけで使うなら省略可 |
+| `HIDE_TOOLS` | `video-downloader,server-time` | 外すツールやカテゴリ |
+| `SHOW_TOOLS` | `pdf,image,qr-code` | または残すものだけ |
+| `TRUST_PROXY` | `true` | 訪問者のアドレスを `X-Forwarded-For` から読む。自分で置いたリバースプロキシの背後でだけ |
+
+すべての変数は[設定](#設定)にあります。`SITE_URL`・`HIDE_TOOLS`・`SHOW_TOOLS` が既定と違うと、コンテナは起動時にサイトをビルドし（30秒ほど、ログに `site built`）、値が変わったときだけビルドし直します。
+
+### Docker Compose
+
+[`docker-compose.yml`](docker-compose.yml) を取得し、隣に `.env` ファイルを作ります:
 
 ```bash
-QUICKSLOT_VERSION=1.2.0          # 既定: latest
+QUICKSLOT_VERSION=latest         # またはバージョンタグ（「バージョンを選ぶ」を参照）
 QUICKSLOT_PORT=8080
-SITE_URL=https://example.com
-HIDE_TOOLS=video-downloader      # または SHOW_TOOLS=pdf,image
+SITE_URL=https://tools.example.com
+HIDE_TOOLS=video-downloader
 ```
 
 ```bash
-docker compose pull && docker compose up -d
+docker compose up -d
 ```
 
-`SITE_URL`・`HIDE_TOOLS`・`SHOW_TOOLS` を指定すると、コンテナは起動時にサイトをビルドし（30秒ほど）、その後に配信します。値が変わったときだけビルドし直します。HTTPS のために自分で置いたリバースプロキシの背後では、`TRUST_PROXY=true` にするとレート制限が実際のクライアントのアドレスを見ます。イメージをソースから作るには `docker compose build` を実行します。
+### HTTPS とリバースプロキシ
+
+ほかの端末からも使うなら HTTPS の背後に置いてください。ブラウザーは画面録画、カメラ（QR の読み取り）、クリップボードを HTTPS のページか `localhost` でしか許可しません。ポート 8080 の前に好きなリバースプロキシを置き、コンテナには `TRUST_PROXY=true` を指定します。
+
+QuickSlot は `X-Forwarded-For` の**最初の**アドレスでリクエスト数を制限します。そのためプロキシは、訪問者が送った値に追記するのではなく、このヘッダーを訪問者のアドレスに**置き換えて**渡す必要があります。
+
+Caddy（証明書を自動で取得し、既定でヘッダーを置き換える）:
+
+```
+tools.example.com {
+    reverse_proxy localhost:8080
+}
+```
+
+nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;   # 追記する $proxy_add_x_forwarded_for ではなく置き換える
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_buffering off;                             # 動画のダウンロードをため込まずに流す
+    proxy_read_timeout 300s;
+}
+```
+
+プロキシの前に Cloudflare などの CDN がある場合は、CDN が知らせるアドレス（Cloudflare は `CF-Connecting-IP`）を渡してください。たとえば Caddy では `header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}` を使い、CDN からの接続だけを受け付けるようにします。
+
+プロキシも Docker で動かすなら、2つのコンテナを同じネットワークにつなぎ、`-p` は外します。プロキシはコンテナ名で `quickslot:8080` に接続し、ホストにはポートが開きません。
+
+### 更新
+
+```bash
+docker compose pull && docker compose up -d      # Compose の場合
+docker image prune -f                            # 古いイメージを削除
+```
+
+固定のバージョンタグを使うなら、先に `QUICKSLOT_VERSION` を変えてください。`docker run` で起動した場合は、新しいイメージを取得し、コンテナを削除して同じオプションで起動し直します。決まった時刻に自動で更新するには、cron やシステムのタスクスケジューラーで上の Compose コマンドを実行します。`1.2` のようなタグなら、バグ修正だけが自動で入ります。コンテナが再起動する数秒間はサイトにアクセスできず、`SITE_URL` やツールの設定を指定している場合はビルドし直す時間も加わります。
+
+### 必要なもの
+
+- Linux の Docker（`amd64` または `arm64`）か Docker Desktop。32ビット ARM には対応していません。
+- ダウンロードサイズは約 300 MB です。起動時のサイトのビルドにはメモリーをそれなりに使うため、`SITE_URL` やツールの設定を指定すると、とても小さな機器（メモリー 1 GB 前後）では厳しいことがあります。
+- 動画ダウンローダーは、各ファイルを送るまでの間だけ `/work`（`docker-compose.yml` のボリューム）に置きます。
+
+### イメージを自分でビルドする
+
+```bash
+git clone https://github.com/wollu-dev/quick-slot.git && cd quick-slot
+docker compose build      # または: docker build -t quickslot .
+```
 
 ### リリースを公開する（管理者）
 

@@ -1,4 +1,4 @@
-# Run QuickSlot with the published image (see README, "Deployment"):
+# Run QuickSlot with the published image (see README, "Self-hosting with Docker"):
 #
 #   docker compose up -d
 #
